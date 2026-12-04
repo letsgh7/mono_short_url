@@ -226,6 +226,100 @@
         "sortOrder": "Descending",
         "enableLogDetails": true
       }
+    },
+    {
+      "id": 7,
+      "title": "Czas odpowiedzi API (p50 / p95 / p99)",
+      "type": "timeseries",
+      "description": "Percentyle duration_ms z linii 'request ...' logowanych przez middleware w main.py.",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "quantile_over_time(0.5, {service=\"api\"} |= \"request method=\" | regexp `method=(?P<method>[A-Z]+) route=(?P<route>\\S+) status=(?P<status>\\d{3}) duration_ms=(?P<duration_ms>[\\d.]+)` | unwrap duration_ms | __error__=\"\" [$__auto]) by (service)",
+          "legendFormat": "p50"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "quantile_over_time(0.95, {service=\"api\"} |= \"request method=\" | regexp `method=(?P<method>[A-Z]+) route=(?P<route>\\S+) status=(?P<status>\\d{3}) duration_ms=(?P<duration_ms>[\\d.]+)` | unwrap duration_ms | __error__=\"\" [$__auto]) by (service)",
+          "legendFormat": "p95"
+        },
+        {
+          "refId": "C",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "quantile_over_time(0.99, {service=\"api\"} |= \"request method=\" | regexp `method=(?P<method>[A-Z]+) route=(?P<route>\\S+) status=(?P<status>\\d{3}) duration_ms=(?P<duration_ms>[\\d.]+)` | unwrap duration_ms | __error__=\"\" [$__auto]) by (service)",
+          "legendFormat": "p99"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 8,
+      "title": "Czas odpowiedzi API p95 wg endpointu",
+      "type": "timeseries",
+      "description": "p95 duration_ms per szablon ścieżki FastAPI (np. /r/{code}).",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 32,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "loki",
+            "uid": "loki"
+          },
+          "expr": "quantile_over_time(0.95, {service=\"api\"} |= \"request method=\" | regexp `method=(?P<method>[A-Z]+) route=(?P<route>\\S+) status=(?P<status>\\d{3}) duration_ms=(?P<duration_ms>[\\d.]+)` | unwrap duration_ms | __error__=\"\" [$__auto]) by (method, route)",
+          "legendFormat": "{{method}} {{route}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "ms",
+          "min": 0,
+          "custom": {
+            "drawStyle": "line",
+            "fillOpacity": 10
+          }
+        },
+        "overrides": []
+      }
     }
   ]
 }

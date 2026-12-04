@@ -1,3 +1,5 @@
+import logging
+import re
 import sqlite3
 from contextlib import closing
 
@@ -51,3 +53,40 @@ def test_gives_up_after_too_many_collisions(client, monkeypatch):
     monkeypatch.setattr(main, "generate_code", lambda length: "zzzz")
     assert client.post("/links", json={"url": "https://example.com/1"}).status_code == 201
     assert client.post("/links", json={"url": "https://example.com/2"}).status_code == 503
+
+
+TIMING_LINE = re.compile(
+    r"^request method=(?P<method>[A-Z]+) route=(?P<route>\S+) "
+    r"status=(?P<status>\d{3}) duration_ms=(?P<duration>\d+\.\d{2})$"
+)
+
+
+def timing_lines(caplog):
+    return [
+        m.groupdict()
+        for r in caplog.records
+        if r.name == "uvicorn.error" and (m := TIMING_LINE.match(r.getMessage()))
+    ]
+
+
+def test_request_timing_is_logged_with_route_template(client, caplog):
+    caplog.set_level(logging.INFO, logger="uvicorn.error")
+    code = client.post("/links", json={"url": "https://example.com"}).json()["code"]
+    client.get(f"/r/{code}", follow_redirects=False)
+    client.get("/links/nope/stats")
+
+    lines = timing_lines(caplog)
+    assert [(x["method"], x["route"], x["status"]) for x in lines] == [
+        ("POST", "/links", "201"),
+        ("GET", "/r/{code}", "307"),
+        ("GET", "/links/{code}/stats", "404"),
+    ]
+    assert all(float(x["duration"]) >= 0 for x in lines)
+
+
+def test_request_timing_skips_docs_and_unknown_paths(client, caplog):
+    caplog.set_level(logging.INFO, logger="uvicorn.error")
+    assert client.get("/openapi.json").status_code == 200
+    assert client.get("/docs").status_code == 200
+    assert client.get("/nie-ma-takiej-sciezki").status_code == 404
+    assert timing_lines(caplog) == []

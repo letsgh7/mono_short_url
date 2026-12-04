@@ -77,6 +77,10 @@ first and applies only after approval in the `production` environment.
   unknown codes return 404. Preserve the configured redirect status.
 - Settings are cached by `get_settings()`. Tests that change environment variables
   must clear that cache, as the existing fixtures do.
+- The `log_request_timing` middleware logs `request method=... route=... status=...
+  duration_ms=...` through the `uvicorn.error` logger. The response-time panels (ids 7
+  and 8) in `api/monitoring/grafana/dashboards/short-url-logs.json` parse that line;
+  update them and the `test_request_timing_*` tests together with it.
 - Match the API's Ruff configuration: 100-character lines and the enabled `E`, `F`,
   `I`, `UP`, `B`, and `SIM` rules.
 

@@ -49,6 +49,7 @@ docker compose logs -f api
 
 - Alloy (`api/monitoring/config.alloy`) zbiera tylko kontenery projektu compose `short-url`, więc nazwa projektu w obu plikach compose i w filtrze musi być ta sama.
 - Etykieta `level` i dashboard (`api/monitoring/grafana/dashboards/short-url-logs.json`) parsują domyślny format logów uvicorna, w tym linie access logu. Zmiana formatu logowania albo usunięcie `--no-use-colors` z `api/Dockerfile` wymaga poprawienia obu.
+- Panele czasu odpowiedzi (id 7 i 8) czytają linię `request method=... route=... status=... duration_ms=...`, którą loguje middleware `log_request_timing` w `api/main.py` przez logger `uvicorn.error`. Zmiana tej linii wymaga poprawienia regexu w obu panelach i testów `test_request_timing_*`.
 - Healthcheck odpytuje `/openapi.json`, a Alloy odfiltrowuje te żądania z logów.
 - `api/Dockerfile` kopiuje moduły po nazwie (`main.py config.py db.py`). Nowy moduł trzeba tam dopisać, bo testy przejdą, a kontener nie wystartuje.
 

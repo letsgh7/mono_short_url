@@ -1,10 +1,13 @@
+import logging
 import secrets
 import sqlite3
 import string
+import time
 from contextlib import asynccontextmanager
 
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import RedirectResponse
+from fastapi.routing import APIRoute
 from pydantic import BaseModel, HttpUrl
 
 from config import Settings, get_settings
@@ -21,6 +24,30 @@ async def lifespan(_: FastAPI):
 
 
 app = FastAPI(title="Skracacz linków", lifespan=lifespan)
+
+# Logger uvicorna: linia dostaje prefiks "INFO:", który parsuje Alloy (etykieta level).
+logger = logging.getLogger("uvicorn.error")
+
+
+@app.middleware("http")
+async def log_request_timing(request: Request, call_next):
+    """Loguje czas obsługi żądania w formacie logfmt (panele czasu odpowiedzi w Grafanie).
+
+    Pomija ścieżki spoza schematu (/docs, /openapi.json - w tym healthcheck) i nieznane ścieżki.
+    """
+    start = time.perf_counter()
+    response = await call_next(request)
+    duration_ms = (time.perf_counter() - start) * 1000
+    route = request.scope.get("route")
+    if isinstance(route, APIRoute) and route.include_in_schema:
+        logger.info(
+            "request method=%s route=%s status=%d duration_ms=%.2f",
+            request.method,
+            route.path,
+            response.status_code,
+            duration_ms,
+        )
+    return response
 
 
 class LinkIn(BaseModel):
